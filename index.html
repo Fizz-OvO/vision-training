@@ -770,12 +770,26 @@
 
         segWire("speedVarSeg", "data-var", function (v) {
           move.speedVar = v;
-          move.balls.forEach(function (b) { b.curSpeed = b.effSpeed; b.tgtSpeed = b.effSpeed; b.timerS = Math.random() * 1.5; });
+          var vs = varSettings();
+          move.balls.forEach(function (b, idx) {
+            b.curSpeed = b.effSpeed;
+            b.tgtSpeed = v === "random"
+              ? pickSpread(vs.speedMin, vs.speedMax, otherTargets(b, "tgtSpeed"), Math.max(20, (vs.speedMax - vs.speedMin) * 0.12))
+              : b.effSpeed;
+            b.timerS = 0.3 + idx * 0.45 + Math.random();
+          });
           updateVarVisibility();
         });
         segWire("sizeVarSeg", "data-var", function (v) {
           move.sizeVar = v;
-          move.balls.forEach(function (b) { b.curSize = b.effSize; b.tgtSize = b.effSize; b.timerZ = Math.random() * 1.5; });
+          var vs = varSettings();
+          move.balls.forEach(function (b, idx) {
+            b.curSize = b.effSize;
+            b.tgtSize = v === "random"
+              ? pickSpread(vs.sizeMin, vs.sizeMax, otherTargets(b, "tgtSize"), Math.max(3, (vs.sizeMax - vs.sizeMin) * 0.12))
+              : b.effSize;
+            b.timerZ = 0.3 + idx * 0.45 + Math.random();
+          });
           updateVarVisibility();
         });
         function nextTrackInterval() {
@@ -803,13 +817,33 @@
         segWire("motionSeg", "data-motion", function (v) { move.motion = v; });
 
         /* ---------- variable speed / size ---------- */
+        /* 他の的の目標値と近すぎないランダム値を選ぶ（的ごとにバラけるように） */
+        function pickSpread(min, max, others, gap) {
+          var range = Math.max(0, max - min);
+          var v = min + Math.random() * range;
+          for (var tries = 0; tries < 6; tries++) {
+            var ok = true;
+            for (var i = 0; i < others.length; i++) {
+              if (Math.abs(others[i] - v) < gap) { ok = false; break; }
+            }
+            if (ok) break;
+            v = min + Math.random() * range;
+          }
+          return v;
+        }
+        function otherTargets(ball, key) {
+          var arr = [];
+          for (var i = 0; i < move.balls.length; i++)
+            if (move.balls[i] !== ball) arr.push(move.balls[i][key]);
+          return arr;
+        }
         function calcSpeed(ball, vs, dt) {
           if (move.speedVar === "wave")
             return Math.max(10, ball.baseSpeed * (1 + vs.speedAmp * Math.sin((Math.PI * 2 * move.time) / vs.speedPeriod + ball.phaseS)));
           if (move.speedVar === "random") {
             ball.timerS -= dt;
             if (ball.timerS <= 0) {
-              ball.tgtSpeed = vs.speedMin + Math.random() * Math.max(0, vs.speedMax - vs.speedMin);
+              ball.tgtSpeed = pickSpread(vs.speedMin, vs.speedMax, otherTargets(ball, "tgtSpeed"), Math.max(20, (vs.speedMax - vs.speedMin) * 0.12));
               ball.timerS = vs.speedPeriod * (0.5 + Math.random() * 0.8);
             }
             ball.curSpeed += (ball.tgtSpeed - ball.curSpeed) * Math.min(1, dt * 1.8);
@@ -823,7 +857,7 @@
           if (move.sizeVar === "random") {
             ball.timerZ -= dt;
             if (ball.timerZ <= 0) {
-              ball.tgtSize = vs.sizeMin + Math.random() * Math.max(0, vs.sizeMax - vs.sizeMin);
+              ball.tgtSize = pickSpread(vs.sizeMin, vs.sizeMax, otherTargets(ball, "tgtSize"), Math.max(3, (vs.sizeMax - vs.sizeMin) * 0.12));
               ball.timerZ = vs.sizePeriod * (0.5 + Math.random() * 0.8);
             }
             ball.curSize += (ball.tgtSize - ball.curSize) * Math.min(1, dt * 1.8);
@@ -977,6 +1011,21 @@
           });
           buildBallControls();
         }
+        (function spreadInitialRandom() {
+          var vs = varSettings();
+          if (move.speedVar === "random") {
+            move.balls.forEach(function (b, idx) {
+              b.tgtSpeed = pickSpread(vs.speedMin, vs.speedMax, otherTargets(b, "tgtSpeed"), Math.max(20, (vs.speedMax - vs.speedMin) * 0.12));
+              b.timerS = 0.3 + idx * 0.45 + Math.random();
+            });
+          }
+          if (move.sizeVar === "random") {
+            move.balls.forEach(function (b, idx) {
+              b.tgtSize = pickSpread(vs.sizeMin, vs.sizeMax, otherTargets(b, "tgtSize"), Math.max(3, (vs.sizeMax - vs.sizeMin) * 0.12));
+              b.timerZ = 0.3 + idx * 0.45 + Math.random();
+            });
+          }
+        })();
         move.trackNext = nextTrackInterval();
         updateVarVisibility();
         syncMoveRunBtn();
