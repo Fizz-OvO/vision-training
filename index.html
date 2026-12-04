@@ -71,7 +71,7 @@
         outline: 3px solid var(--accent); outline-offset: 2px;
       }
 
-      .app { max-width: 1180px; margin: 0 auto; padding: 14px 16px 40px; }
+      .app { max-width: none; margin: 0; padding: 14px 20px 24px; }
 
       .topbar {
         display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
@@ -94,9 +94,9 @@
       .stage-wrap {
         position: relative; background: var(--stage-bg); border-radius: 14px;
         overflow: hidden; border: 1px solid var(--stage-line);
-        height: min(66vh, 620px); min-height: 340px;
+        height: calc(100dvh - 205px); min-height: 420px;
       }
-      @media (max-width: 860px) { .stage-wrap { height: 54vh; min-height: 300px; } }
+      @media (max-width: 860px) { .stage-wrap { height: 62dvh; min-height: 320px; } }
       .stage-wrap:fullscreen { height: 100%; border-radius: 0; }
       .stage-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       .stage-hud {
@@ -127,7 +127,7 @@
       .panel {
         background: var(--panel); border: 1px solid var(--line);
         border-radius: 14px; padding: 16px 16px 8px;
-        max-height: calc(100vh - 28px); overflow-y: auto; overscroll-behavior: contain;
+        max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain;
         position: sticky; top: 14px; scrollbar-gutter: stable;
       }
       @media (max-width: 860px) {
