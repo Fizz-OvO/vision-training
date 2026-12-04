@@ -280,9 +280,20 @@
               <button type="button" data-var="random" aria-pressed="false">ランダム</button>
             </div>
           </div>
-          <div class="ctrl">
+          <div class="ctrl" id="speedAmpCtrl">
             <div class="ctrl-head"><label for="speedAmpRange">速度の変化幅</label><span class="ctrl-val" id="speedAmpVal"></span></div>
             <input type="range" id="speedAmpRange" min="10" max="80" step="5" value="50" />
+          </div>
+          <div id="speedRandomCtrls" hidden>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="speedMinRange">最低速度</label><span class="ctrl-val" id="speedMinVal"></span></div>
+              <input type="range" id="speedMinRange" min="40" max="900" step="10" value="100" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="speedMaxRange">最高速度</label><span class="ctrl-val" id="speedMaxVal"></span></div>
+              <input type="range" id="speedMaxRange" min="40" max="900" step="10" value="600" />
+            </div>
+            <p class="sub-desc">ランダム中は、各的の速度が最低〜最高の間でランダムに変わり続けます。</p>
           </div>
           <div class="ctrl">
             <div class="ctrl-head"><label for="speedPeriodRange">速度の変化の速さ</label><span class="ctrl-val" id="speedPeriodVal"></span></div>
@@ -299,9 +310,20 @@
               <button type="button" data-var="random" aria-pressed="false">ランダム</button>
             </div>
           </div>
-          <div class="ctrl">
+          <div class="ctrl" id="sizeAmpCtrl">
             <div class="ctrl-head"><label for="sizeAmpRange">大きさの変化幅</label><span class="ctrl-val" id="sizeAmpVal"></span></div>
             <input type="range" id="sizeAmpRange" min="10" max="60" step="5" value="40" />
+          </div>
+          <div id="sizeRandomCtrls" hidden>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="sizeMinRange">最低の大きさ</label><span class="ctrl-val" id="sizeMinVal"></span></div>
+              <input type="range" id="sizeMinRange" min="14" max="110" step="2" value="20" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="sizeMaxRange">最高の大きさ</label><span class="ctrl-val" id="sizeMaxVal"></span></div>
+              <input type="range" id="sizeMaxRange" min="14" max="110" step="2" value="80" />
+            </div>
+            <p class="sub-desc">ランダム中は、各的の大きさが最低〜最高の間でランダムに変わり続けます。</p>
           </div>
           <div class="ctrl">
             <div class="ctrl-head"><label for="sizePeriodRange">大きさの変化の速さ</label><span class="ctrl-val" id="sizePeriodVal"></span></div>
@@ -317,10 +339,20 @@
               <button type="button" data-color="track" aria-pressed="false">追跡ターゲット</button>
             </div>
           </div>
-          <div class="ctrl" id="trackSettings">
+          <div class="ctrl" id="trackIntervalCtrl">
             <div class="ctrl-head"><label for="trackIntervalRange">追跡ターゲットの切り替え間隔</label><span class="ctrl-val" id="trackIntervalVal"></span></div>
             <input type="range" id="trackIntervalRange" min="2" max="20" step="1" value="7" />
             <p class="sub-desc">「追跡ターゲット」モードで、白い輪が別の的に移るまでの間隔です。</p>
+          </div>
+          <div id="trackRandomCtrls" hidden>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="trackMinRange">最低間隔</label><span class="ctrl-val" id="trackMinVal"></span></div>
+              <input type="range" id="trackMinRange" min="1" max="20" step="1" value="3" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="trackMaxRange">最高間隔</label><span class="ctrl-val" id="trackMaxVal"></span></div>
+              <input type="range" id="trackMaxRange" min="2" max="30" step="1" value="12" />
+            </div>
           </div>
           <div class="ctrl">
             <span class="seg-label" id="trackRandomLabel">切り替え間隔のランダム</span>
@@ -328,7 +360,7 @@
               <button type="button" data-track-random="off" aria-pressed="true">一定</button>
               <button type="button" data-track-random="on" aria-pressed="false">ランダム</button>
             </div>
-            <p class="sub-desc">ランダムにすると、毎回 間隔の半分〜1.5倍 のどこかで切り替わります。</p>
+            <p class="sub-desc">ランダムにすると、毎回 最低間隔〜最高間隔 のどこかで切り替わります。</p>
           </div>
           <div class="ctrl">
             <span class="seg-label" id="motionLabel">動き方</span>
@@ -408,7 +440,11 @@
             speedAmp: parseInt($("speedAmpRange").value, 10) / 100,
             speedPeriod: parseInt($("speedPeriodRange").value, 10),
             sizeAmp: parseInt($("sizeAmpRange").value, 10) / 100,
-            sizePeriod: parseInt($("sizePeriodRange").value, 10)
+            sizePeriod: parseInt($("sizePeriodRange").value, 10),
+            speedMin: parseInt($("speedMinRange").value, 10),
+            speedMax: parseInt($("speedMaxRange").value, 10),
+            sizeMin: parseInt($("sizeMinRange").value, 10),
+            sizeMax: parseInt($("sizeMaxRange").value, 10)
           };
         }
         /* ---------- 設定の保存（localStorage） ---------- */
@@ -421,6 +457,9 @@
               speedAmp: $("speedAmpRange").value, speedPeriod: $("speedPeriodRange").value,
               sizeAmp: $("sizeAmpRange").value, sizePeriod: $("sizePeriodRange").value,
               trackInterval: $("trackIntervalRange").value,
+              speedMin: $("speedMinRange").value, speedMax: $("speedMaxRange").value,
+              sizeMin: $("sizeMinRange").value, sizeMax: $("sizeMaxRange").value,
+              trackMin: $("trackMinRange").value, trackMax: $("trackMaxRange").value,
               speedVar: move.speedVar, sizeVar: move.sizeVar,
               colorMode: move.colorMode, motion: move.motion,
               trail: move.trail, trackRandom: move.trackRandom,
@@ -447,6 +486,9 @@
           setVal("speedAmpRange", data.speedAmp); setVal("speedPeriodRange", data.speedPeriod);
           setVal("sizeAmpRange", data.sizeAmp); setVal("sizePeriodRange", data.sizePeriod);
           setVal("trackIntervalRange", data.trackInterval);
+          setVal("speedMinRange", data.speedMin); setVal("speedMaxRange", data.speedMax);
+          setVal("sizeMinRange", data.sizeMin); setVal("sizeMaxRange", data.sizeMax);
+          setVal("trackMinRange", data.trackMin); setVal("trackMaxRange", data.trackMax);
           if (data.speedVar) { move.speedVar = data.speedVar; setSeg("speedVarSeg", "data-var", data.speedVar); }
           if (data.sizeVar) { move.sizeVar = data.sizeVar; setSeg("sizeVarSeg", "data-var", data.sizeVar); }
           if (data.colorMode) { move.colorMode = data.colorMode; setSeg("colorSeg", "data-color", data.colorMode); }
@@ -469,6 +511,27 @@
           $("sizePeriodVal").textContent = vs.sizePeriod + " 秒周期";
           var ti = $("trackIntervalRange");
           if (ti) $("trackIntervalVal").textContent = ti.value + " 秒";
+          $("speedMinVal").textContent = vs.speedMin + " px/秒";
+          $("speedMaxVal").textContent = vs.speedMax + " px/秒";
+          $("sizeMinVal").textContent = vs.sizeMin + " px";
+          $("sizeMaxVal").textContent = vs.sizeMax + " px";
+          $("trackMinVal").textContent = $("trackMinRange").value + " 秒";
+          $("trackMaxVal").textContent = $("trackMaxRange").value + " 秒";
+        }
+        function updateVarVisibility() {
+          $("speedAmpCtrl").hidden = move.speedVar !== "wave";
+          $("speedRandomCtrls").hidden = move.speedVar !== "random";
+          $("sizeAmpCtrl").hidden = move.sizeVar !== "wave";
+          $("sizeRandomCtrls").hidden = move.sizeVar !== "random";
+          $("trackIntervalCtrl").hidden = move.trackRandom;
+          $("trackRandomCtrls").hidden = !move.trackRandom;
+        }
+        function clampPair(minId, maxId) {
+          var mn = $(minId), mx = $(maxId);
+          if (parseInt(mn.value, 10) > parseInt(mx.value, 10)) {
+            if (document.activeElement === mn) mx.value = mn.value; else mn.value = mx.value;
+          }
+          syncGlobalLabels();
         }
 
         function makeBall(i) {
@@ -481,15 +544,15 @@
             a: Math.random() * Math.PI * 2,
             color: PALETTE[i % PALETTE.length],
             shape: "circle",
-            trail: i === 0 ? 25 : 0,
+            trail: 0,
             trailPts: [], trailSec: 0,
             pulse: 0,
             baseSpeed: st.speed,
             baseSize: st.size,
             phaseS: Math.random() * Math.PI * 2,
             phaseZ: Math.random() * Math.PI * 2,
-            curSMul: 1, tgtSMul: 1, timerS: Math.random() * 2,
-            curZMul: 1, tgtZMul: 1, timerZ: Math.random() * 2,
+            curSpeed: st.speed, tgtSpeed: st.speed, timerS: Math.random() * 2,
+            curSize: st.size, tgtSize: st.size, timerZ: Math.random() * 2,
             effSpeed: st.speed, effSize: st.size
           };
         }
@@ -700,19 +763,27 @@
         ["speedAmpRange", "speedPeriodRange", "sizeAmpRange", "sizePeriodRange"].forEach(function (id) {
           $(id).addEventListener("input", syncGlobalLabels);
         });
+        [["speedMinRange", "speedMaxRange"], ["sizeMinRange", "sizeMaxRange"], ["trackMinRange", "trackMaxRange"]].forEach(function (pair) {
+          $(pair[0]).addEventListener("input", function () { clampPair(pair[0], pair[1]); });
+          $(pair[1]).addEventListener("input", function () { clampPair(pair[0], pair[1]); });
+        });
 
         segWire("speedVarSeg", "data-var", function (v) {
           move.speedVar = v;
-          move.balls.forEach(function (b) { b.curSMul = 1; b.tgtSMul = 1; b.timerS = Math.random() * 1.5; });
+          move.balls.forEach(function (b) { b.curSpeed = b.effSpeed; b.tgtSpeed = b.effSpeed; b.timerS = Math.random() * 1.5; });
+          updateVarVisibility();
         });
         segWire("sizeVarSeg", "data-var", function (v) {
           move.sizeVar = v;
-          move.balls.forEach(function (b) { b.curZMul = 1; b.tgtZMul = 1; b.timerZ = Math.random() * 1.5; });
+          move.balls.forEach(function (b) { b.curSize = b.effSize; b.tgtSize = b.effSize; b.timerZ = Math.random() * 1.5; });
+          updateVarVisibility();
         });
         function nextTrackInterval() {
-          var base = parseInt($("trackIntervalRange").value, 10) || 7;
-          if (!move.trackRandom) return base;
-          return Math.max(1, base * (0.5 + Math.random()));
+          if (!move.trackRandom) return parseInt($("trackIntervalRange").value, 10) || 7;
+          var mn = parseInt($("trackMinRange").value, 10) || 3;
+          var mx = parseInt($("trackMaxRange").value, 10) || 12;
+          if (mx < mn) mx = mn;
+          return mn + Math.random() * (mx - mn);
         }
         $("trackIntervalRange").addEventListener("input", function () {
           syncGlobalLabels();
@@ -721,6 +792,7 @@
         segWire("trackRandomSeg", "data-track-random", function (v) {
           move.trackRandom = v === "on";
           move.trackNext = nextTrackInterval();
+          updateVarVisibility();
         });
         segWire("colorSeg", "data-color", function (v) {
           move.colorMode = v;
@@ -731,65 +803,35 @@
         segWire("motionSeg", "data-motion", function (v) { move.motion = v; });
 
         /* ---------- variable speed / size ---------- */
-        function varMul(ball, kind, vs, dt) {
-          var mode = kind === "speed" ? move.speedVar : move.sizeVar;
-          if (mode === "off") return 1;
-          var amp = kind === "speed" ? vs.speedAmp : vs.sizeAmp;
-          var period = kind === "speed" ? vs.speedPeriod : vs.sizePeriod;
-          if (mode === "wave") {
-            var phase = kind === "speed" ? ball.phaseS : ball.phaseZ;
-            return Math.max(0.15, 1 + amp * Math.sin((Math.PI * 2 * move.time) / period + phase));
+        function calcSpeed(ball, vs, dt) {
+          if (move.speedVar === "wave")
+            return Math.max(10, ball.baseSpeed * (1 + vs.speedAmp * Math.sin((Math.PI * 2 * move.time) / vs.speedPeriod + ball.phaseS)));
+          if (move.speedVar === "random") {
+            ball.timerS -= dt;
+            if (ball.timerS <= 0) {
+              ball.tgtSpeed = vs.speedMin + Math.random() * Math.max(0, vs.speedMax - vs.speedMin);
+              ball.timerS = vs.speedPeriod * (0.5 + Math.random() * 0.8);
+            }
+            ball.curSpeed += (ball.tgtSpeed - ball.curSpeed) * Math.min(1, dt * 1.8);
+            return Math.max(10, ball.curSpeed);
           }
-          /* random: drift smoothly toward a target that re-rolls each period */
-          var cur = kind === "speed" ? ball.curSMul : ball.curZMul;
-          var tgt = kind === "speed" ? ball.tgtSMul : ball.tgtZMul;
-          var timer = kind === "speed" ? ball.timerS : ball.timerZ;
-          timer -= dt;
-          if (timer <= 0) {
-            tgt = 1 + (Math.random() * 2 - 1) * amp;
-            timer = period * (0.5 + Math.random() * 0.8);
+          return ball.baseSpeed;
+        }
+        function calcSize(ball, vs, dt) {
+          if (move.sizeVar === "wave")
+            return Math.max(6, ball.baseSize * (1 + vs.sizeAmp * Math.sin((Math.PI * 2 * move.time) / vs.sizePeriod + ball.phaseZ)));
+          if (move.sizeVar === "random") {
+            ball.timerZ -= dt;
+            if (ball.timerZ <= 0) {
+              ball.tgtSize = vs.sizeMin + Math.random() * Math.max(0, vs.sizeMax - vs.sizeMin);
+              ball.timerZ = vs.sizePeriod * (0.5 + Math.random() * 0.8);
+            }
+            ball.curSize += (ball.tgtSize - ball.curSize) * Math.min(1, dt * 1.8);
+            return Math.max(6, ball.curSize);
           }
-          cur += (tgt - cur) * Math.min(1, dt * 2.2);
-          cur = Math.max(0.15, cur);
-          if (kind === "speed") { ball.curSMul = cur; ball.tgtSMul = tgt; ball.timerS = timer; }
-          else { ball.curZMul = cur; ball.tgtZMul = tgt; ball.timerZ = timer; }
-          return cur;
+          return ball.baseSize;
         }
 
-        function hexA(hex, a) {
-          var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b2 = parseInt(hex.slice(5, 7), 16);
-          return "rgba(" + r + "," + g + "," + b2 + "," + a + ")";
-        }
-        function drawBall(ball, fill) {
-          var rr = ball.effSize / 2, x = ball.x, y = ball.y;
-          ctx.fillStyle = fill; ctx.strokeStyle = fill;
-          switch (ball.shape) {
-            case "ring":
-              ctx.beginPath();
-              ctx.arc(x, y, Math.max(2, rr * 0.7), 0, Math.PI * 2);
-              ctx.lineWidth = Math.max(3, rr * 0.55);
-              ctx.stroke();
-              break;
-            case "square":
-              var s = ball.effSize * 0.88;
-              ctx.fillRect(x - s / 2, y - s / 2, s, s);
-              break;
-            case "diamond":
-              ctx.beginPath();
-              ctx.moveTo(x, y - rr); ctx.lineTo(x + rr, y); ctx.lineTo(x, y + rr); ctx.lineTo(x - rr, y);
-              ctx.closePath(); ctx.fill();
-              break;
-            case "cross":
-              var w = ball.effSize * 0.34, l = ball.effSize;
-              ctx.fillRect(x - l / 2, y - w / 2, l, w);
-              ctx.fillRect(x - w / 2, y - l / 2, w, l);
-              break;
-            default:
-              ctx.beginPath();
-              ctx.arc(x, y, rr, 0, Math.PI * 2);
-              ctx.fill();
-          }
-        }
         function stepMove(ts) {
           requestAnimationFrame(stepMove);
           if (!move.lastTs) move.lastTs = ts;
@@ -803,8 +845,8 @@
             var vs = varSettings();
             for (var i = 0; i < move.balls.length; i++) {
               var b = move.balls[i];
-              b.effSpeed = b.baseSpeed * varMul(b, "speed", vs, dt);
-              b.effSize = b.baseSize * varMul(b, "size", vs, dt);
+              b.effSpeed = calcSpeed(b, vs, dt);
+              b.effSize = calcSize(b, vs, dt);
               var r = b.effSize / 2;
               if (move.motion === "wander") b.a += (Math.random() - 0.5) * 5.2 * dt;
               b.x += Math.cos(b.a) * b.effSpeed * dt;
@@ -902,6 +944,7 @@
           buildBallControls();
         }
         move.trackNext = nextTrackInterval();
+        updateVarVisibility();
         syncMoveRunBtn();
         requestAnimationFrame(stepMove);
       })();
