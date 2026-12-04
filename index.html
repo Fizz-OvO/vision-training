@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>動く的トレーニング</title>
+    <title>EYE TRACKING TRAINER</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -127,6 +127,21 @@
       .panel {
         background: var(--panel); border: 1px solid var(--line);
         border-radius: 14px; padding: 16px 16px 8px;
+        max-height: calc(100vh - 28px); overflow-y: auto; overscroll-behavior: contain;
+        position: sticky; top: 14px; scrollbar-gutter: stable;
+      }
+      @media (max-width: 860px) {
+        .panel { position: static; max-height: 70vh; }
+      }
+      .stage-col { min-width: 0; }
+      .stage-toolbar {
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 8px; margin-top: 8px;
+      }
+      .stage-time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: .9rem; }
+      .stage-toolbar .fs-btn {
+        position: static; background: var(--panel); color: var(--ink);
+        border: 1px solid var(--line);
       }
       .panel h2 { font-size: 1rem; margin: 0 0 4px; }
       .panel .desc { color: var(--ink-soft); font-size: .85rem; margin: 0 0 12px; }
@@ -207,21 +222,21 @@
   <body>
     <main class="app">
       <div class="topbar">
-        <h1 class="page-title">動く的トレーニング</h1>
+        <h1 class="page-title">EYE TRACKING TRAINER</h1>
         <button class="theme-btn" id="themeBtn" type="button">テーマ切替</button>
       </div>
 
       <p class="lead">的がランダムに動き続けます。<strong>クリックは不要</strong>——目で追いかけるだけでOK。速度・大きさは<strong>的ごとに個別</strong>に変えられます。さらに「変速」を入れると、動画のように<strong>速度や大きさが動きながら自動で変化</strong>します。</p>
 
       <div class="layout">
-        <div class="stage-wrap" id="moveStageWrap">
-          <canvas id="moveCanvas"></canvas>
-          <div class="stage-hud">
-            <span class="hud-chip" id="moveTime">00:00</span>
-            <span class="hud-chip sub" id="moveState">再生中</span>
+        <div class="stage-col">
+          <div class="stage-wrap" id="moveStageWrap">
+            <canvas id="moveCanvas"></canvas>
           </div>
-          <div class="stage-note" id="moveNote">目だけで追ってください。顔は動かさないのがコツです。</div>
-          <button class="fs-btn" id="moveFs" type="button">全画面</button>
+          <div class="stage-toolbar">
+            <span class="stage-time"><span id="moveTime">00:00</span> ・ <span id="moveState">再生中</span></span>
+            <button class="fs-btn" id="moveFs" type="button">全画面</button>
+          </div>
         </div>
 
         <aside class="panel" aria-label="動く的の設定">
@@ -298,6 +313,19 @@
               <button type="button" data-color="track" aria-pressed="false">追跡ターゲット</button>
             </div>
           </div>
+          <div class="ctrl" id="trackSettings">
+            <div class="ctrl-head"><label for="trackIntervalRange">追跡ターゲットの切り替え間隔</label><span class="ctrl-val" id="trackIntervalVal"></span></div>
+            <input type="range" id="trackIntervalRange" min="2" max="20" step="1" value="7" />
+            <p class="sub-desc">「追跡ターゲット」モードで、白い輪が別の的に移るまでの間隔です。</p>
+          </div>
+          <div class="ctrl">
+            <span class="seg-label" id="trackRandomLabel">切り替え間隔のランダム</span>
+            <div class="seg toggle-row" role="group" aria-labelledby="trackRandomLabel" id="trackRandomSeg">
+              <button type="button" data-track-random="off" aria-pressed="true">一定</button>
+              <button type="button" data-track-random="on" aria-pressed="false">ランダム</button>
+            </div>
+            <p class="sub-desc">ランダムにすると、毎回 間隔の半分〜1.5倍 のどこかで切り替わります。</p>
+          </div>
           <div class="ctrl">
             <span class="seg-label" id="motionLabel">動き方</span>
             <div class="seg" role="group" aria-labelledby="motionLabel" id="motionSeg">
@@ -331,7 +359,7 @@
           <li>画面から30〜50cm離れて、顔は動かさず<strong>目だけ</strong>で追うのが基本です。</li>
           <li>的ごとに速度・大きさを変えると、「速い小さい的」と「遅い大きい的」を同時に追うような負荷の違う練習ができます。</li>
           <li>変速の「波」は速くなったり遅くなったり（大きくなったり小さくなったり）をなめらかに繰り返し、「ランダム」はタイミングも強さもバラバラに変わります。動画みたいに予測しにくくしたい時はランダムがおすすめです。</li>
-          <li>「追跡ターゲット」にすると、白い輪のついた的だけを追う練習になります（ターゲットは約7秒ごとに入れ替わります）。</li>
+          <li>「追跡ターゲット」にすると、白い輪で囲まれた的だけを追う練習になります。切り替え間隔は設定で変えられ、ランダムにもできます。</li>
           <li>目が疲れたらすぐ休憩を。1回3〜5分くらいを目安に、無理のない範囲で。</li>
         </ul>
       </section>
@@ -387,7 +415,7 @@
         var move = {
           running: true, balls: [], trackIdx: 0, trackTimer: 0,
           elapsed: 0, time: 0, lastTs: 0, W: 0, H: 0, liveTimer: 0,
-          colorMode: "multi", motion: "wander", trail: false,
+          colorMode: "multi", motion: "wander", trail: false, trackRandom: false, trackNext: 7,
           speedVar: "off", sizeVar: "off"
         };
 
@@ -417,6 +445,8 @@
           $("speedPeriodVal").textContent = vs.speedPeriod + " 秒周期";
           $("sizeAmpVal").textContent = "±" + Math.round(vs.sizeAmp * 100) + " %";
           $("sizePeriodVal").textContent = vs.sizePeriod + " 秒周期";
+          var ti = $("trackIntervalRange");
+          if (ti) $("trackIntervalVal").textContent = ti.value + " 秒";
         }
 
         function makeBall(i) {
@@ -573,12 +603,24 @@
           move.sizeVar = v;
           move.balls.forEach(function (b) { b.curZMul = 1; b.tgtZMul = 1; b.timerZ = Math.random() * 1.5; });
         });
+        function nextTrackInterval() {
+          var base = parseInt($("trackIntervalRange").value, 10) || 7;
+          if (!move.trackRandom) return base;
+          return Math.max(1, base * (0.5 + Math.random()));
+        }
+        $("trackIntervalRange").addEventListener("input", function () {
+          syncGlobalLabels();
+          move.trackNext = nextTrackInterval();
+        });
+        segWire("trackRandomSeg", "data-track-random", function (v) {
+          move.trackRandom = v === "on";
+          move.trackNext = nextTrackInterval();
+        });
         segWire("colorSeg", "data-color", function (v) {
           move.colorMode = v;
           move.trackTimer = 0;
-          $("moveNote").textContent = v === "track"
-            ? "白い輪のついた的だけを目で追ってください（約7秒ごとに入れ替わります）。"
-            : "目だけで追ってください。顔は動かさないのがコツです。";
+          move.trackNext = nextTrackInterval();
+          if (v === "track" && move.balls.length) move.balls[move.trackIdx].pulse = 1;
         });
         segWire("motionSeg", "data-motion", function (v) { move.motion = v; });
         segWire("trailSeg", "data-trail", function (v) { move.trail = v === "on"; paintMoveBg(1); });
@@ -640,8 +682,9 @@
             }
             if (move.colorMode === "track" && move.balls.length > 1) {
               move.trackTimer += dt;
-              if (move.trackTimer >= 7) {
+              if (move.trackTimer >= move.trackNext) {
                 move.trackTimer = 0;
+                move.trackNext = nextTrackInterval();
                 var next = move.trackIdx;
                 while (next === move.trackIdx) next = Math.floor(Math.random() * move.balls.length);
                 move.trackIdx = next;
@@ -656,24 +699,18 @@
             var ball = move.balls[j];
             var rr = ball.effSize / 2;
             var isTrack = move.colorMode === "track" && j === move.trackIdx;
-            var fill = move.colorMode === "single" ? "#ffb02e"
-              : move.colorMode === "track" ? (isTrack ? "#ff5a4e" : "#5b6470")
-              : ball.color;
+            var fill = move.colorMode === "single" ? "#ffb02e" : ball.color;
             ctx.beginPath();
             ctx.arc(ball.x, ball.y, rr, 0, Math.PI * 2);
             ctx.fillStyle = fill;
             ctx.fill();
             if (isTrack) {
-              var pr = rr + 5 + ball.pulse * 10;
+              /* 白い輪: 常時表示（切り替え直後は少し大きく広がる） */
               ctx.beginPath();
-              ctx.arc(ball.x, ball.y, pr, 0, Math.PI * 2);
-              ctx.strokeStyle = "rgba(255,255,255," + (0.35 + ball.pulse * 0.6) + ")";
-              ctx.lineWidth = 3;
+              ctx.arc(ball.x, ball.y, rr + 5 + ball.pulse * 8, 0, Math.PI * 2);
+              ctx.strokeStyle = "#ffffff";
+              ctx.lineWidth = 3.5;
               ctx.stroke();
-              ctx.beginPath();
-              ctx.arc(ball.x, ball.y, 3.5, 0, Math.PI * 2);
-              ctx.fillStyle = "#ffffff";
-              ctx.fill();
             }
           }
           $("moveTime").textContent = fmt(move.elapsed);
