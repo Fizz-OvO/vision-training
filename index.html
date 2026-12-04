@@ -337,16 +337,6 @@
               <button type="button" data-motion="bounce" aria-pressed="false">まっすぐ反射</button>
             </div>
           </div>
-          <div class="ctrl">
-            <label class="seg-label" for="moveLimit">自動停止</label>
-            <select id="moveLimit">
-              <option value="0" selected>なし（止めるまで）</option>
-              <option value="60">1分</option>
-              <option value="180">3分</option>
-              <option value="300">5分</option>
-              <option value="600">10分</option>
-            </select>
-          </div>
         </aside>
       </div>
 
@@ -410,8 +400,7 @@
           return {
             speed: parseInt($("speedRange").value, 10),
             size: parseInt($("sizeRange").value, 10),
-            count: parseInt($("countRange").value, 10),
-            limit: parseInt($("moveLimit").value, 10)
+            count: parseInt($("countRange").value, 10)
           };
         }
         function varSettings() {
@@ -429,7 +418,6 @@
           try {
             var data = {
               count: $("countRange").value, speed: $("speedRange").value, size: $("sizeRange").value,
-              limit: $("moveLimit").value,
               speedAmp: $("speedAmpRange").value, speedPeriod: $("speedPeriodRange").value,
               sizeAmp: $("sizeAmpRange").value, sizePeriod: $("sizePeriodRange").value,
               trackInterval: $("trackIntervalRange").value,
@@ -456,7 +444,6 @@
           if (!data) return;
           function setVal(id, v) { if (v != null && $(id)) $(id).value = String(v); }
           setVal("countRange", data.count); setVal("speedRange", data.speed); setVal("sizeRange", data.size);
-          setVal("moveLimit", data.limit);
           setVal("speedAmpRange", data.speedAmp); setVal("speedPeriodRange", data.speedPeriod);
           setVal("sizeAmpRange", data.sizeAmp); setVal("sizePeriodRange", data.sizePeriod);
           setVal("trackIntervalRange", data.trackInterval);
@@ -713,7 +700,6 @@
         ["speedAmpRange", "speedPeriodRange", "sizeAmpRange", "sizePeriodRange"].forEach(function (id) {
           $(id).addEventListener("input", syncGlobalLabels);
         });
-        $("moveLimit").addEventListener("change", function () { move.elapsed = 0; });
 
         segWire("speedVarSeg", "data-var", function (v) {
           move.speedVar = v;
@@ -814,10 +800,6 @@
           if (move.running) {
             move.elapsed += dt;
             move.time += dt;
-            var st = globalSettings();
-            if (st.limit > 0 && move.elapsed >= st.limit) {
-              move.running = false; move.elapsed = 0; syncMoveRunBtn();
-            }
             var vs = varSettings();
             for (var i = 0; i < move.balls.length; i++) {
               var b = move.balls[i];
