@@ -245,6 +245,10 @@
           <div class="run-row">
             <button class="run-btn paused" id="moveRun" type="button">一時停止</button>
           </div>
+          <p class="desc">設定はこのブラウザに<strong>自動で保存</strong>され、次回開いたときに復元されます。</p>
+          <div class="run-row">
+            <button class="theme-btn" id="resetSettings" type="button" style="flex:1">設定を初期値に戻す</button>
+          </div>
 
           <div class="ctrl">
             <div class="ctrl-head"><label for="countRange">的の数</label><span class="ctrl-val" id="countVal"></span></div>
@@ -435,6 +439,54 @@
             sizePeriod: parseInt($("sizePeriodRange").value, 10)
           };
         }
+        /* ---------- 設定の保存（localStorage） ---------- */
+        var LS_KEY = "eyeTrackingTrainer.settings.v1";
+        var pendingBalls = null;
+        function saveSettings() {
+          try {
+            var data = {
+              count: $("countRange").value, speed: $("speedRange").value, size: $("sizeRange").value,
+              limit: $("moveLimit").value,
+              speedAmp: $("speedAmpRange").value, speedPeriod: $("speedPeriodRange").value,
+              sizeAmp: $("sizeAmpRange").value, sizePeriod: $("sizePeriodRange").value,
+              trackInterval: $("trackIntervalRange").value,
+              speedVar: move.speedVar, sizeVar: move.sizeVar,
+              colorMode: move.colorMode, motion: move.motion,
+              trail: move.trail, trackRandom: move.trackRandom,
+              theme: document.documentElement.getAttribute("data-theme") || "",
+              balls: move.balls.map(function (b) { return { s: b.baseSpeed, z: b.baseSize }; })
+            };
+            localStorage.setItem(LS_KEY, JSON.stringify(data));
+          } catch (e) { /* 保存できない環境では何もしない */ }
+        }
+        var saveTimer = 0;
+        function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveSettings, 250); }
+        function setSeg(id, attr, value) {
+          var seg = $(id); if (!seg) return;
+          var btns = seg.querySelectorAll("button");
+          for (var i = 0; i < btns.length; i++)
+            btns[i].setAttribute("aria-pressed", btns[i].getAttribute(attr) === String(value) ? "true" : "false");
+        }
+        function loadSettings() {
+          var data = null;
+          try { data = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) {}
+          if (!data) return;
+          function setVal(id, v) { if (v != null && $(id)) $(id).value = String(v); }
+          setVal("countRange", data.count); setVal("speedRange", data.speed); setVal("sizeRange", data.size);
+          setVal("moveLimit", data.limit);
+          setVal("speedAmpRange", data.speedAmp); setVal("speedPeriodRange", data.speedPeriod);
+          setVal("sizeAmpRange", data.sizeAmp); setVal("sizePeriodRange", data.sizePeriod);
+          setVal("trackIntervalRange", data.trackInterval);
+          if (data.speedVar) { move.speedVar = data.speedVar; setSeg("speedVarSeg", "data-var", data.speedVar); }
+          if (data.sizeVar) { move.sizeVar = data.sizeVar; setSeg("sizeVarSeg", "data-var", data.sizeVar); }
+          if (data.colorMode) { move.colorMode = data.colorMode; setSeg("colorSeg", "data-color", data.colorMode); }
+          if (data.motion) { move.motion = data.motion; setSeg("motionSeg", "data-motion", data.motion); }
+          if (typeof data.trail === "boolean") { move.trail = data.trail; setSeg("trailSeg", "data-trail", data.trail ? "on" : "off"); }
+          if (typeof data.trackRandom === "boolean") { move.trackRandom = data.trackRandom; setSeg("trackRandomSeg", "data-track-random", data.trackRandom ? "on" : "off"); }
+          if (data.theme) document.documentElement.setAttribute("data-theme", data.theme);
+          if (Array.isArray(data.balls)) pendingBalls = data.balls;
+        }
+
         function syncGlobalLabels() {
           var st = globalSettings();
           $("speedVal").textContent = st.speed + " px/秒";
@@ -722,10 +774,32 @@
           setTimeout(resizeMove, 60);
         });
 
+        /* ---------- 保存フック ---------- */
+        var panelEl = document.querySelector(".panel");
+        panelEl.addEventListener("input", scheduleSave);
+        panelEl.addEventListener("change", scheduleSave);
+        panelEl.addEventListener("click", scheduleSave);
+        $("themeBtn").addEventListener("click", scheduleSave);
+        $("resetSettings").addEventListener("click", function () {
+          try { localStorage.removeItem(LS_KEY); } catch (e) {}
+          location.reload();
+        });
+
         /* ---------- init ---------- */
+        loadSettings();
         syncGlobalLabels();
         resizeMove();
         syncBallCount();
+        if (pendingBalls) {
+          move.balls.forEach(function (b, i) {
+            if (pendingBalls[i]) {
+              if (pendingBalls[i].s) b.baseSpeed = pendingBalls[i].s;
+              if (pendingBalls[i].z) b.baseSize = pendingBalls[i].z;
+            }
+          });
+          buildBallControls();
+        }
+        move.trackNext = nextTrackInterval();
         syncMoveRunBtn();
         requestAnimationFrame(stepMove);
       })();
