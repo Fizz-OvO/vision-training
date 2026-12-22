@@ -257,7 +257,7 @@
               <button type="button" data-mode="switching" aria-pressed="false">スイッチング</button>
               <button type="button" data-mode="reactive" aria-pressed="false">リアクティブ</button>
             </div>
-            <p class="sub-desc">スイッチングは的が瞬間移動する先へ目を飛ばす練習、リアクティブは的1個がランダムな場所・タイミングで出るので素早くクリックする反応速度の練習です。</p>
+            <p class="sub-desc">スイッチングは的が瞬間移動する先へ目を飛ばす練習、リアクティブは的1個が動きながら急に方向転換するので、それに目を追いつかせる練習です。</p>
           </div>
 
           <div id="switchCtrls" hidden>
@@ -300,23 +300,22 @@
           </div>
 
           <div id="reactiveCtrls" hidden>
-            <h3>リアクティブ設定</h3>
-            <p class="sub-desc">的は1個固定。ランダムな場所にランダムなタイミングで出るので、素早くクリック。外すとミスとして記録されます。的の大きさ・形・色は「的1」の個別設定を使います。</p>
+            <h3>リアクティブトラッキング設定</h3>
+            <p class="sub-desc">的は1個固定で動き続け、ランダムなタイミングで急に方向転換します。目で追い続けてください。速度・大きさ・形・色は「的1」の個別設定を使います。</p>
             <div class="ctrl">
-              <div class="ctrl-head"><label for="reactiveDelayRange">出現までの最大待ち時間</label><span class="ctrl-val" id="reactiveDelayVal"></span></div>
+              <div class="ctrl-head"><label for="reactiveDelayRange">方向転換の最大間隔</label><span class="ctrl-val" id="reactiveDelayVal"></span></div>
               <input type="range" id="reactiveDelayRange" min="0.5" max="4" step="0.5" value="2" />
             </div>
             <div class="ctrl">
-              <span class="seg-label" id="reactiveAreaLabel">出現エリア</span>
+              <span class="seg-label" id="reactiveAreaLabel">動き方</span>
               <div class="seg" role="group" aria-labelledby="reactiveAreaLabel" id="reactiveAreaSeg">
-                <button type="button" data-area="all" aria-pressed="true">全体</button>
-                <button type="button" data-area="edge" aria-pressed="false">周辺寄り</button>
-                <button type="button" data-area="sides" aria-pressed="false">左右のみ</button>
+                <button type="button" data-area="strafe" aria-pressed="true">左右ストレイフ</button>
+                <button type="button" data-area="all" aria-pressed="false">全方向</button>
               </div>
             </div>
-            <p class="desc" id="reactiveStats">まだ記録なし</p>
+            <p class="desc" id="reactiveStats">方向転換 0 回</p>
             <div class="run-row">
-              <button class="theme-btn" id="reactiveReset" type="button" style="flex:1">記録をリセット</button>
+              <button class="theme-btn" id="reactiveReset" type="button" style="flex:1">回数をリセット</button>
             </div>
           </div>
 
@@ -495,7 +494,7 @@
           running: true, balls: [], trackIdx: 0, trackTimer: 0,
           elapsed: 0, time: 0, lastTs: 0, W: 0, H: 0, liveTimer: 0,
           colorMode: "multi", motion: "wander", trail: false, trackRandom: false, trackNext: 7,
-          speedVar: "off", sizeVar: "off", mode: "tracking", switchPattern: "random", switchArea: "all", switchRandom: false, switchFix: false, switchTimer: 0, switchNext: 1, switchIdx: 0, switchCount: 0, reactiveArea: "all", reactiveState: "wait", reactiveTimer: 0, reactiveNext: 1, reactiveShownAt: 0, reactiveTimes: [], reactiveMiss: 0, reactiveLast: 0
+          speedVar: "off", sizeVar: "off", mode: "tracking", switchPattern: "random", switchArea: "all", switchRandom: false, switchFix: false, switchTimer: 0, switchNext: 1, switchIdx: 0, switchCount: 0, reactiveArea: "strafe", reactiveState: "wait", reactiveTimer: 0, reactiveNext: 1, reactiveShownAt: 0, reactiveTimes: [], reactiveMiss: 0, reactiveLast: 0
         };
 
         function globalSettings() {
@@ -607,7 +606,7 @@
           $("trackRandomCtrls").hidden = !move.trackRandom;
           $("switchCtrls").hidden = move.mode !== "switching";
           $("reactiveCtrls").hidden = move.mode !== "reactive";
-          canvas.style.cursor = move.mode === "reactive" ? "crosshair" : "";
+          canvas.style.cursor = "";
         }
         function clampPair(minId, maxId) {
           var mn = $(minId), mx = $(maxId);
@@ -960,44 +959,33 @@
         /* ---------- リアクティブ ---------- */
         function reactiveStatsText() {
           var el = $("reactiveStats"); if (!el) return;
-          if (!move.reactiveTimes.length) { el.textContent = "まだ記録なし" + (move.reactiveMiss ? "（ミス " + move.reactiveMiss + " 回）" : ""); return; }
-          var sum = 0, best = Infinity;
-          move.reactiveTimes.forEach(function (t) { sum += t; if (t < best) best = t; });
-          el.innerHTML = "直近 <b>" + Math.round(move.reactiveLast) + " ms</b> ・ 平均 <b>" + Math.round(sum / move.reactiveTimes.length) + " ms</b> ・ 最速 <b>" + Math.round(best) + " ms</b><br>成功 " + move.reactiveTimes.length + " 回 ・ ミス " + move.reactiveMiss + " 回";
+          el.textContent = "方向転換 " + move.reactiveTimes.length + " 回";
         }
         function reactiveSchedule() {
-          move.reactiveState = "wait";
           move.reactiveTimer = 0;
           var maxWait = parseFloat($("reactiveDelayRange").value) || 2;
           move.reactiveNext = 0.3 + Math.random() * Math.max(0.1, maxWait - 0.3);
         }
-        function reactiveShow() {
-          teleportSwitchBall();
-          move.reactiveState = "show";
-          move.reactiveShownAt = performance.now();
+        function reactiveTurn() {
+          var b = move.balls[0]; if (!b) return;
+          if (move.reactiveArea === "strafe") {
+            b.a = Math.cos(b.a) >= 0 ? Math.PI : 0;
+            b.a += (Math.random() - 0.5) * 0.35;
+          } else {
+            var old = b.a;
+            do { b.a = Math.random() * Math.PI * 2; } while (Math.abs(Math.cos(b.a - old)) > 0.5);
+          }
+          b.pulse = 1;
+          move.reactiveTimes.push(1);
+          reactiveStatsText();
+          reactiveSchedule();
         }
-        segWire("reactiveAreaSeg", "data-area", function (v) { move.reactiveArea = v; if (move.mode === "reactive") reactiveSchedule(); });
+        segWire("reactiveAreaSeg", "data-area", function (v) { move.reactiveArea = v; if (move.mode === "reactive" && move.balls[0]) { move.balls[0].a = v === "strafe" ? 0 : Math.random()*Math.PI*2; reactiveSchedule(); } });
         $("reactiveDelayRange").addEventListener("input", syncGlobalLabels);
         $("reactiveReset").addEventListener("click", function () {
           move.reactiveTimes = []; move.reactiveMiss = 0; move.reactiveLast = 0;
           reactiveStatsText();
           if (move.mode === "reactive") reactiveSchedule();
-        });
-        canvas.addEventListener("pointerdown", function (e) {
-          if (move.mode !== "reactive" || !move.running) return;
-          var rect = canvas.getBoundingClientRect();
-          var x = e.clientX - rect.left, y = e.clientY - rect.top;
-          var b = move.balls[0]; if (!b) return;
-          if (move.reactiveState === "show" && Math.hypot(x - b.x, y - b.y) <= Math.max(18, b.effSize / 2)) {
-            var ms = performance.now() - move.reactiveShownAt;
-            move.reactiveLast = ms;
-            move.reactiveTimes.push(ms);
-            reactiveStatsText();
-            reactiveSchedule();
-          } else {
-            move.reactiveMiss++;
-            reactiveStatsText();
-          }
         });
 
         /* ---------- variable speed / size ---------- */
@@ -1097,13 +1085,18 @@
             var vs = varSettings();
             if (move.mode === "reactive" && move.balls.length) {
               var rb = move.balls[0];
+              rb.effSpeed = calcSpeed(rb, vs, dt);
               rb.effSize = calcSize(rb, vs, dt);
-              rb.effSpeed = 0;
+              var rr2 = rb.effSize / 2;
+              rb.x += Math.cos(rb.a) * rb.effSpeed * dt;
+              rb.y += Math.sin(rb.a) * rb.effSpeed * dt;
+              if (rb.x < rr2) { rb.x = rr2; rb.a = Math.PI - rb.a; }
+              if (rb.x > move.W - rr2) { rb.x = move.W - rr2; rb.a = Math.PI - rb.a; }
+              if (rb.y < rr2) { rb.y = rr2; rb.a = -rb.a; }
+              if (rb.y > move.H - rr2) { rb.y = move.H - rr2; rb.a = -rb.a; }
               if (rb.pulse > 0) rb.pulse = Math.max(0, rb.pulse - dt * 2.2);
-              if (move.reactiveState === "wait") {
-                move.reactiveTimer += dt;
-                if (move.reactiveTimer >= move.reactiveNext) reactiveShow();
-              }
+              move.reactiveTimer += dt;
+              if (move.reactiveTimer >= move.reactiveNext) reactiveTurn();
             }
             if (move.mode === "switching" && move.balls.length) {
               var sb = move.balls[0];
@@ -1159,7 +1152,7 @@
             ctx.moveTo(cx, cy-cl); ctx.lineTo(cx, cy+cl);
             ctx.stroke();
           }
-          for (var j = 0; j < (move.mode === "tracking" ? move.balls.length : (move.mode === "reactive" && move.reactiveState !== "show" ? 0 : Math.min(1, move.balls.length))); j++) {
+          for (var j = 0; j < (move.mode === "tracking" ? move.balls.length : Math.min(1, move.balls.length)); j++) {
             var ball = move.balls[j];
             var rr = ball.effSize / 2;
             var isTrack = move.colorMode === "track" && j === move.trackIdx;
