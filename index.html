@@ -941,7 +941,6 @@
             b.x = pts[next].x; b.y = pts[next].y;
           }
           b.trailPts.length = 0;
-          b.pulse = 1;
           move.switchCount++;
         }
         segWire("modeSeg", "data-mode", function (v) {
@@ -975,7 +974,6 @@
             var old = b.a;
             do { b.a = Math.random() * Math.PI * 2; } while (Math.abs(Math.cos(b.a - old)) > 0.5);
           }
-          b.pulse = 1;
           move.reactiveTimes.push(1);
           reactiveStatsText();
           reactiveSchedule();
@@ -1155,7 +1153,7 @@
           for (var j = 0; j < (move.mode === "tracking" ? move.balls.length : Math.min(1, move.balls.length)); j++) {
             var ball = move.balls[j];
             var rr = ball.effSize / 2;
-            var isTrack = move.colorMode === "track" && j === move.trackIdx;
+            var isTrack = move.mode === "tracking" && move.colorMode === "track" && j === move.trackIdx;
             var fill = move.colorMode === "single" ? "#ffb02e" : ball.color;
             /* 軌跡（残像の線） */
             if (ball.trailSec > 0 && ball.trailPts.length > 1) {
