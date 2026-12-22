@@ -1172,13 +1172,6 @@
               }
             }
             drawBall(ball, fill);
-            if (move.mode !== "tracking" && ball.pulse > 0) {
-              ctx.beginPath();
-              ctx.arc(ball.x, ball.y, rr + 4 + (1-ball.pulse) * 26, 0, Math.PI * 2);
-              ctx.strokeStyle = "rgba(255,255,255," + (ball.pulse*0.8) + ")";
-              ctx.lineWidth = 3;
-              ctx.stroke();
-            }
             if (isTrack) {
               /* 白い輪: 常時表示（切り替え直後は少し大きく広がる） */
               ctx.beginPath();
