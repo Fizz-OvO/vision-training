@@ -1230,16 +1230,150 @@
         });
 
         /* ---------- 設定コード共有 ---------- */
+        var CODE_ENUMS = {
+          mode: ["tracking", "switching", "reactive"],
+          var: ["off", "wave", "random"],
+          colorMode: ["multi", "single", "track"],
+          motion: ["wander", "bounce"],
+          switchPattern: ["random", "two", "corners"],
+          switchArea: ["all", "edge", "sides"],
+          reactiveArea: ["strafe", "all"],
+          theme: ["", "light", "dark"],
+          shape: ["circle", "ring", "square", "diamond", "cross"]
+        };
+        function BitWriter() { this.bytes = []; this.acc = 0; this.n = 0; }
+        BitWriter.prototype.put = function (v, bits) {
+          v = Math.max(0, Math.min((1 << bits) - 1, Math.round(v) || 0));
+          this.acc = (this.acc << bits) | v; this.n += bits;
+          while (this.n >= 8) { this.n -= 8; this.bytes.push((this.acc >> this.n) & 255); }
+          this.acc &= (1 << this.n) - 1;
+        };
+        BitWriter.prototype.finish = function () {
+          if (this.n > 0) this.bytes.push((this.acc << (8 - this.n)) & 255);
+          var bin = "";
+          this.bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+          return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        };
+        function BitReader(code) {
+          code = code.replace(/-/g, "+").replace(/_/g, "/");
+          while (code.length % 4) code += "=";
+          var bin = atob(code);
+          this.bytes = [];
+          for (var i = 0; i < bin.length; i++) this.bytes.push(bin.charCodeAt(i));
+          this.pos = 0;
+        }
+        BitReader.prototype.get = function (bits) {
+          var v = 0;
+          for (var i = 0; i < bits; i++) {
+            var byte = this.bytes[this.pos >> 3];
+            if (byte == null) throw new Error("short");
+            v = (v << 1) | ((byte >> (7 - (this.pos & 7))) & 1);
+            this.pos++;
+          }
+          return v;
+        };
+        function enumIdx(list, v) { var i = list.indexOf(v); return i < 0 ? 0 : i; }
         function encodeSettings() {
-          var json = JSON.stringify(collectSettings());
-          var b64 = btoa(unescape(encodeURIComponent(json)));
-          return "ETT1." + b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+          var d = collectSettings();
+          var w = new BitWriter();
+          var num = function (v) { return parseFloat(v) || 0; };
+          w.put(enumIdx(CODE_ENUMS.mode, d.mode), 2);
+          w.put(num(d.count) - 1, 4);
+          w.put((num(d.speed) - 40) / 10, 7);
+          w.put((num(d.size) - 14) / 2, 6);
+          w.put(enumIdx(CODE_ENUMS["var"], d.speedVar), 2);
+          w.put((num(d.speedAmp) - 10) / 5, 4);
+          w.put(num(d.speedPeriod) - 2, 4);
+          w.put((num(d.speedMin) - 40) / 10, 7);
+          w.put((num(d.speedMax) - 40) / 10, 7);
+          w.put(enumIdx(CODE_ENUMS["var"], d.sizeVar), 2);
+          w.put((num(d.sizeAmp) - 10) / 5, 4);
+          w.put(num(d.sizePeriod) - 2, 4);
+          w.put((num(d.sizeMin) - 14) / 2, 6);
+          w.put((num(d.sizeMax) - 14) / 2, 6);
+          w.put(enumIdx(CODE_ENUMS.colorMode, d.colorMode), 2);
+          w.put(enumIdx(CODE_ENUMS.motion, d.motion), 1);
+          w.put(d.trail ? 1 : 0, 1);
+          w.put(d.trackRandom ? 1 : 0, 1);
+          w.put(num(d.trackInterval) - 2, 5);
+          w.put(num(d.trackMin) - 1, 5);
+          w.put(num(d.trackMax) - 2, 5);
+          w.put(enumIdx(CODE_ENUMS.switchPattern, d.switchPattern), 2);
+          w.put(enumIdx(CODE_ENUMS.switchArea, d.switchArea), 2);
+          w.put(d.switchRandom ? 1 : 0, 1);
+          w.put(d.switchFix ? 1 : 0, 1);
+          w.put(Math.round(num(d.switchInterval) * 10) - 3, 5);
+          w.put(enumIdx(CODE_ENUMS.reactiveArea, d.reactiveArea), 1);
+          w.put(Math.round(num(d.reactiveDelay) * 2) - 1, 3);
+          w.put(enumIdx(CODE_ENUMS.theme, d.theme), 2);
+          (d.balls || []).forEach(function (b) {
+            w.put((num(b.s) - 40) / 10, 7);
+            w.put((num(b.z) - 14) / 2, 6);
+            w.put(enumIdx(CODE_ENUMS.shape, b.shape), 3);
+            var ci = PALETTE.indexOf(b.color);
+            if (ci >= 0) w.put(ci, 4);
+            else {
+              w.put(15, 4);
+              var hex = String(b.color || "#ffffff").replace("#", "");
+              w.put(parseInt(hex, 16) || 0xffffff, 24);
+            }
+            w.put(num(b.trail) / 5, 5);
+          });
+          return "ETT2." + w.finish();
+        }
+        function decodeSettings2(code) {
+          var r = new BitReader(code);
+          var d = {};
+          d.mode = CODE_ENUMS.mode[r.get(2)] || "tracking";
+          d.count = String(r.get(4) + 1);
+          d.speed = String(r.get(7) * 10 + 40);
+          d.size = String(r.get(6) * 2 + 14);
+          d.speedVar = CODE_ENUMS["var"][r.get(2)] || "off";
+          d.speedAmp = String(r.get(4) * 5 + 10);
+          d.speedPeriod = String(r.get(4) + 2);
+          d.speedMin = String(r.get(7) * 10 + 40);
+          d.speedMax = String(r.get(7) * 10 + 40);
+          d.sizeVar = CODE_ENUMS["var"][r.get(2)] || "off";
+          d.sizeAmp = String(r.get(4) * 5 + 10);
+          d.sizePeriod = String(r.get(4) + 2);
+          d.sizeMin = String(r.get(6) * 2 + 14);
+          d.sizeMax = String(r.get(6) * 2 + 14);
+          d.colorMode = CODE_ENUMS.colorMode[r.get(2)] || "multi";
+          d.motion = CODE_ENUMS.motion[r.get(1)];
+          d.trail = !!r.get(1);
+          d.trackRandom = !!r.get(1);
+          d.trackInterval = String(r.get(5) + 2);
+          d.trackMin = String(r.get(5) + 1);
+          d.trackMax = String(r.get(5) + 2);
+          d.switchPattern = CODE_ENUMS.switchPattern[r.get(2)] || "random";
+          d.switchArea = CODE_ENUMS.switchArea[r.get(2)] || "all";
+          d.switchRandom = !!r.get(1);
+          d.switchFix = !!r.get(1);
+          d.switchInterval = String((r.get(5) + 3) / 10);
+          d.reactiveArea = CODE_ENUMS.reactiveArea[r.get(1)];
+          d.reactiveDelay = String((r.get(3) + 1) / 2);
+          d.theme = CODE_ENUMS.theme[r.get(2)] || "";
+          d.balls = [];
+          var n = parseInt(d.count, 10);
+          for (var i = 0; i < n; i++) {
+            var b = {};
+            b.s = r.get(7) * 10 + 40;
+            b.z = r.get(6) * 2 + 14;
+            b.shape = CODE_ENUMS.shape[r.get(3)] || "circle";
+            var ci = r.get(4);
+            if (ci < PALETTE.length) b.color = PALETTE[ci];
+            else { var rgb = r.get(24); b.color = "#" + ("000000" + rgb.toString(16)).slice(-6); }
+            b.trail = r.get(5) * 5;
+            d.balls.push(b);
+          }
+          return d;
         }
         function decodeSettings(code) {
           try {
             code = String(code || "").trim();
             var m = code.match(/[#?&]s=([^&\s]+)/);
             if (m) code = decodeURIComponent(m[1]);
+            if (code.indexOf("ETT2.") === 0) return decodeSettings2(code.slice(5));
             if (code.indexOf("ETT1.") === 0) code = code.slice(5);
             code = code.replace(/-/g, "+").replace(/_/g, "/");
             while (code.length % 4) code += "=";
