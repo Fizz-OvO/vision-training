@@ -258,6 +258,18 @@
           <div class="run-row">
             <button class="theme-btn" id="resetSettings" type="button" style="flex:1">設定を初期値に戻す</button>
           </div>
+          <div class="ctrl">
+            <span class="seg-label">設定の共有</span>
+            <div class="run-row">
+              <button class="theme-btn" id="copyCode" type="button" style="flex:1">設定コードをコピー</button>
+              <button class="theme-btn" id="copyLink" type="button" style="flex:1">共有リンクをコピー</button>
+            </div>
+            <div class="run-row" style="margin-top:6px">
+              <input id="importCode" type="text" placeholder="設定コードを貼り付け" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--ink);font-size:13px" />
+              <button class="theme-btn" id="applyCode" type="button">読み込む</button>
+            </div>
+            <p class="sub-desc" id="shareMsg">コードを渡すか、共有リンクを開くと、同じ設定で再現できます。</p>
+          </div>
 
           <div class="ctrl">
             <span class="seg-label" id="modeLabel">モード</span>
@@ -528,9 +540,8 @@
         /* ---------- 設定の保存（localStorage） ---------- */
         var LS_KEY = "eyeTrackingTrainer.settings.v1";
         var pendingBalls = null;
-        function saveSettings() {
-          try {
-            var data = {
+        function collectSettings() {
+            return {
               count: $("countRange").value, speed: $("speedRange").value, size: $("sizeRange").value,
               speedAmp: $("speedAmpRange").value, speedPeriod: $("speedPeriodRange").value,
               sizeAmp: $("sizeAmpRange").value, sizePeriod: $("sizePeriodRange").value,
@@ -544,8 +555,10 @@
               theme: document.documentElement.getAttribute("data-theme") || "",
               balls: move.balls.map(function (b) { return { s: b.baseSpeed, z: b.baseSize, shape: b.shape, color: b.color, trail: b.trail }; })
             };
-            localStorage.setItem(LS_KEY, JSON.stringify(data));
-          } catch (e) { /* 保存できない環境では何もしない */ }
+        }
+        function saveSettings() {
+          try { localStorage.setItem(LS_KEY, JSON.stringify(collectSettings())); }
+          catch (e) { /* 保存できない環境では何もしない */ }
         }
         var saveTimer = 0;
         function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveSettings, 250); }
@@ -557,8 +570,16 @@
         }
         function loadSettings() {
           var data = null;
-          try { data = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) {}
+          var m = location.hash.match(/[#&]s=([^&]+)/);
+          if (m) {
+            data = decodeSettings(decodeURIComponent(m[1]));
+            if (data) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+          }
+          if (!data) { try { data = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) {} }
           if (!data) return;
+          applySettings(data);
+        }
+        function applySettings(data) {
           function setVal(id, v) { if (v != null && $(id)) $(id).value = String(v); }
           setVal("countRange", data.count); setVal("speedRange", data.speed); setVal("sizeRange", data.size);
           setVal("speedAmpRange", data.speedAmp); setVal("speedPeriodRange", data.speedPeriod);
@@ -1208,12 +1229,26 @@
           location.reload();
         });
 
-        /* ---------- init ---------- */
-        loadSettings();
-        syncGlobalLabels();
-        resizeMove();
-        syncBallCount();
-        if (pendingBalls) {
+        /* ---------- 設定コード共有 ---------- */
+        function encodeSettings() {
+          var json = JSON.stringify(collectSettings());
+          var b64 = btoa(unescape(encodeURIComponent(json)));
+          return "ETT1." + b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        }
+        function decodeSettings(code) {
+          try {
+            code = String(code || "").trim();
+            var m = code.match(/[#?&]s=([^&\s]+)/);
+            if (m) code = decodeURIComponent(m[1]);
+            if (code.indexOf("ETT1.") === 0) code = code.slice(5);
+            code = code.replace(/-/g, "+").replace(/_/g, "/");
+            while (code.length % 4) code += "=";
+            var data = JSON.parse(decodeURIComponent(escape(atob(code))));
+            return (data && typeof data === "object") ? data : null;
+          } catch (e) { return null; }
+        }
+        function applyPendingBalls() {
+          if (!pendingBalls) return;
           move.balls.forEach(function (b, i) {
             if (pendingBalls[i]) {
               if (pendingBalls[i].s) b.baseSpeed = pendingBalls[i].s;
@@ -1223,8 +1258,47 @@
               if (typeof pendingBalls[i].trail === "number") b.trail = pendingBalls[i].trail;
             }
           });
-          buildBallControls();
+          pendingBalls = null;
         }
+        function shareMsg(t) { var el = $("shareMsg"); if (el) el.textContent = t; }
+        function copyText(t, okMsg) {
+          function done() { shareMsg(okMsg); }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) { shareMsg("コピーできませんでした。手動でコピーしてください。"); }
+            document.body.removeChild(ta);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback);
+          else fallback();
+        }
+        $("copyCode").addEventListener("click", function () { copyText(encodeSettings(), "設定コードをコピーしました。"); });
+        $("copyLink").addEventListener("click", function () {
+          copyText(location.origin + location.pathname + "#s=" + encodeSettings(), "共有リンクをコピーしました。開くとこの設定になります。");
+        });
+        $("applyCode").addEventListener("click", function () {
+          var data = decodeSettings($("importCode").value);
+          if (!data) { shareMsg("コードを読み取れませんでした。貼り付け内容を確認してください。"); return; }
+          applySettings(data);
+          syncGlobalLabels();
+          syncBallCount();
+          applyPendingBalls();
+          buildBallControls();
+          updateVarVisibility();
+          if (move.mode === "switching") teleportSwitchBall();
+          if (move.mode === "reactive") { reactiveSchedule(); reactiveStatsText(); }
+          saveSettings();
+          $("importCode").value = "";
+          shareMsg("設定を読み込みました。");
+        });
+
+        /* ---------- init ---------- */
+        loadSettings();
+        syncGlobalLabels();
+        resizeMove();
+        syncBallCount();
+        if (pendingBalls) { applyPendingBalls(); buildBallControls(); }
         (function spreadInitialRandom() {
           var vs = varSettings();
           if (move.speedVar === "random") {
