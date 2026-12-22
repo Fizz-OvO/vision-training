@@ -226,7 +226,7 @@
         <button class="theme-btn" id="themeBtn" type="button">テーマ切替</button>
       </div>
 
-      <p class="lead">的がランダムに動き続けます。<strong>クリックは不要</strong>——目で追いかけるだけでOK。速度・大きさは<strong>的ごとに個別</strong>に変えられます。さらに「変速」を入れると、動画のように<strong>速度や大きさが動きながら自動で変化</strong>します。</p>
+      <p class="lead">「追跡」は的がランダムに動き続け、「スイッチング」は的が別の場所に瞬間移動します。<strong>クリックは不要</strong>——目で追いかけるだけでOK。速度・大きさは<strong>的ごとに個別</strong>に変えられます。さらに「変速」を入れると、動画のように<strong>速度や大きさが動きながら自動で変化</strong>します。</p>
 
       <div class="layout">
         <div class="stage-col">
@@ -248,6 +248,54 @@
           <p class="desc">設定はこのブラウザに<strong>自動で保存</strong>され、次回開いたときに復元されます。</p>
           <div class="run-row">
             <button class="theme-btn" id="resetSettings" type="button" style="flex:1">設定を初期値に戻す</button>
+          </div>
+
+          <div class="ctrl">
+            <span class="seg-label" id="modeLabel">モード</span>
+            <div class="seg" role="group" aria-labelledby="modeLabel" id="modeSeg">
+              <button type="button" data-mode="tracking" aria-pressed="true">追跡</button>
+              <button type="button" data-mode="switching" aria-pressed="false">スイッチング</button>
+            </div>
+            <p class="sub-desc">スイッチングは、的が瞬間移動する先へ目を素早く飛ばす練習です（ミニマップ確認→画面中央、のような視線移動）。</p>
+          </div>
+
+          <div id="switchCtrls" hidden>
+            <h3>スイッチング設定</h3>
+            <div class="ctrl">
+              <span class="seg-label" id="switchPatternLabel">出現パターン</span>
+              <div class="seg" role="group" aria-labelledby="switchPatternLabel" id="switchPatternSeg">
+                <button type="button" data-pattern="random" aria-pressed="true">ランダム位置</button>
+                <button type="button" data-pattern="two" aria-pressed="false">2点交互</button>
+                <button type="button" data-pattern="corners" aria-pressed="false">4隅＋中央</button>
+              </div>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label for="switchIntervalRange">切り替え間隔</label><span class="ctrl-val" id="switchIntervalVal"></span></div>
+              <input type="range" id="switchIntervalRange" min="0.3" max="3" step="0.1" value="1" />
+            </div>
+            <div class="ctrl">
+              <span class="seg-label" id="switchRandomLabel">間隔のランダム</span>
+              <div class="seg toggle-row" role="group" aria-labelledby="switchRandomLabel" id="switchRandomSeg">
+                <button type="button" data-switch-random="off" aria-pressed="true">一定</button>
+                <button type="button" data-switch-random="on" aria-pressed="false">ランダム（±50%）</button>
+              </div>
+            </div>
+            <div class="ctrl">
+              <span class="seg-label" id="switchAreaLabel">出現エリア（ランダム位置）</span>
+              <div class="seg" role="group" aria-labelledby="switchAreaLabel" id="switchAreaSeg">
+                <button type="button" data-area="all" aria-pressed="true">全体</button>
+                <button type="button" data-area="edge" aria-pressed="false">周辺寄り</button>
+                <button type="button" data-area="sides" aria-pressed="false">左右のみ</button>
+              </div>
+            </div>
+            <div class="ctrl">
+              <span class="seg-label" id="switchFixLabel">中央の注視点</span>
+              <div class="seg toggle-row" role="group" aria-labelledby="switchFixLabel" id="switchFixSeg">
+                <button type="button" data-fix="off" aria-pressed="true">なし</button>
+                <button type="button" data-fix="on" aria-pressed="false">あり（＋マーク）</button>
+              </div>
+              <p class="sub-desc">的の大きさ・形・色は「的1」の個別設定を使います。</p>
+            </div>
           </div>
 
           <div class="ctrl">
@@ -425,7 +473,7 @@
           running: true, balls: [], trackIdx: 0, trackTimer: 0,
           elapsed: 0, time: 0, lastTs: 0, W: 0, H: 0, liveTimer: 0,
           colorMode: "multi", motion: "wander", trail: false, trackRandom: false, trackNext: 7,
-          speedVar: "off", sizeVar: "off"
+          speedVar: "off", sizeVar: "off", mode: "tracking", switchPattern: "random", switchArea: "all", switchRandom: false, switchFix: false, switchTimer: 0, switchNext: 1, switchIdx: 0, switchCount: 0
         };
 
         function globalSettings() {
@@ -460,7 +508,7 @@
               speedMin: $("speedMinRange").value, speedMax: $("speedMaxRange").value,
               sizeMin: $("sizeMinRange").value, sizeMax: $("sizeMaxRange").value,
               trackMin: $("trackMinRange").value, trackMax: $("trackMaxRange").value,
-              speedVar: move.speedVar, sizeVar: move.sizeVar,
+              speedVar: move.speedVar, sizeVar: move.sizeVar, mode: move.mode, switchPattern: move.switchPattern, switchArea: move.switchArea, switchRandom: move.switchRandom, switchFix: move.switchFix, switchInterval: $("switchIntervalRange").value,
               colorMode: move.colorMode, motion: move.motion,
               trail: move.trail, trackRandom: move.trackRandom,
               theme: document.documentElement.getAttribute("data-theme") || "",
@@ -489,6 +537,12 @@
           setVal("speedMinRange", data.speedMin); setVal("speedMaxRange", data.speedMax);
           setVal("sizeMinRange", data.sizeMin); setVal("sizeMaxRange", data.sizeMax);
           setVal("trackMinRange", data.trackMin); setVal("trackMaxRange", data.trackMax);
+          setVal("switchIntervalRange", data.switchInterval);
+          if (data.mode) { move.mode = data.mode; setSeg("modeSeg", "data-mode", data.mode); }
+          if (data.switchPattern) { move.switchPattern = data.switchPattern; setSeg("switchPatternSeg", "data-pattern", data.switchPattern); }
+          if (data.switchArea) { move.switchArea = data.switchArea; setSeg("switchAreaSeg", "data-area", data.switchArea); }
+          if (typeof data.switchRandom === "boolean") { move.switchRandom = data.switchRandom; setSeg("switchRandomSeg", "data-switch-random", data.switchRandom ? "on" : "off"); }
+          if (typeof data.switchFix === "boolean") { move.switchFix = data.switchFix; setSeg("switchFixSeg", "data-fix", data.switchFix ? "on" : "off"); }
           if (data.speedVar) { move.speedVar = data.speedVar; setSeg("speedVarSeg", "data-var", data.speedVar); }
           if (data.sizeVar) { move.sizeVar = data.sizeVar; setSeg("sizeVarSeg", "data-var", data.sizeVar); }
           if (data.colorMode) { move.colorMode = data.colorMode; setSeg("colorSeg", "data-color", data.colorMode); }
@@ -517,6 +571,7 @@
           $("sizeMaxVal").textContent = vs.sizeMax + " px";
           $("trackMinVal").textContent = $("trackMinRange").value + " 秒";
           $("trackMaxVal").textContent = $("trackMaxRange").value + " 秒";
+          $("switchIntervalVal").textContent = Number($("switchIntervalRange").value).toFixed(1) + " 秒";
         }
         function updateVarVisibility() {
           $("speedAmpCtrl").hidden = move.speedVar !== "wave";
@@ -525,6 +580,7 @@
           $("sizeRandomCtrls").hidden = move.sizeVar !== "random";
           $("trackIntervalCtrl").hidden = move.trackRandom;
           $("trackRandomCtrls").hidden = !move.trackRandom;
+          $("switchCtrls").hidden = move.mode !== "switching";
         }
         function clampPair(minId, maxId) {
           var mn = $(minId), mx = $(maxId);
@@ -816,6 +872,62 @@
         });
         segWire("motionSeg", "data-motion", function (v) { move.motion = v; });
 
+        /* ---------- スイッチング ---------- */
+        function nextSwitchInterval() {
+          var base = parseFloat($("switchIntervalRange").value) || 1;
+          return move.switchRandom ? base * (0.5 + Math.random()) : base;
+        }
+        function switchPositions() {
+          var mx = move.W * 0.12, my = move.H * 0.14;
+          if (move.switchPattern === "two")
+            return [{x: mx, y: move.H/2}, {x: move.W-mx, y: move.H/2}];
+          return [{x: mx, y: my}, {x: move.W-mx, y: my}, {x: move.W/2, y: move.H/2},
+                  {x: mx, y: move.H-my}, {x: move.W-mx, y: move.H-my}];
+        }
+        function teleportSwitchBall() {
+          var b = move.balls[0]; if (!b) return;
+          var r = b.effSize / 2, pad = r + 8;
+          if (move.switchPattern === "random") {
+            var x, y, tries = 0;
+            do {
+              if (move.switchArea === "sides") {
+                var left = Math.random() < 0.5;
+                x = left ? pad + Math.random() * move.W * 0.22 : move.W - pad - Math.random() * move.W * 0.22;
+                y = pad + Math.random() * Math.max(1, move.H - pad * 2);
+              } else if (move.switchArea === "edge") {
+                var t = Math.random();
+                if (t < 0.5) { x = Math.random() < 0.5 ? pad + Math.random()*move.W*0.18 : move.W-pad-Math.random()*move.W*0.18; y = pad + Math.random()*Math.max(1,move.H-pad*2); }
+                else { y = Math.random() < 0.5 ? pad + Math.random()*move.H*0.18 : move.H-pad-Math.random()*move.H*0.18; x = pad + Math.random()*Math.max(1,move.W-pad*2); }
+              } else {
+                x = pad + Math.random() * Math.max(1, move.W - pad * 2);
+                y = pad + Math.random() * Math.max(1, move.H - pad * 2);
+              }
+              tries++;
+            } while (tries < 12 && Math.hypot(x-b.x, y-b.y) < Math.min(move.W, move.H) * 0.35);
+            b.x = x; b.y = y;
+          } else {
+            var pts = switchPositions();
+            var next = move.switchIdx;
+            if (move.switchPattern === "two") next = 1 - move.switchIdx;
+            else { while (next === move.switchIdx) next = Math.floor(Math.random() * pts.length); }
+            move.switchIdx = next;
+            b.x = pts[next].x; b.y = pts[next].y;
+          }
+          b.trailPts.length = 0;
+          b.pulse = 1;
+          move.switchCount++;
+        }
+        segWire("modeSeg", "data-mode", function (v) {
+          move.mode = v; move.switchTimer = 0; move.switchNext = nextSwitchInterval();
+          if (v === "switching") teleportSwitchBall();
+          updateVarVisibility();
+        });
+        segWire("switchPatternSeg", "data-pattern", function (v) { move.switchPattern = v; move.switchIdx = 0; teleportSwitchBall(); });
+        segWire("switchAreaSeg", "data-area", function (v) { move.switchArea = v; teleportSwitchBall(); });
+        segWire("switchRandomSeg", "data-switch-random", function (v) { move.switchRandom = v === "on"; move.switchNext = nextSwitchInterval(); });
+        segWire("switchFixSeg", "data-fix", function (v) { move.switchFix = v === "on"; });
+        $("switchIntervalRange").addEventListener("input", function () { syncGlobalLabels(); move.switchNext = nextSwitchInterval(); });
+
         /* ---------- variable speed / size ---------- */
         /* 他の的の目標値と近すぎないランダム値を選ぶ（的ごとにバラけるように） */
         function pickSpread(min, max, others, gap) {
@@ -911,7 +1023,19 @@
             move.elapsed += dt;
             move.time += dt;
             var vs = varSettings();
-            for (var i = 0; i < move.balls.length; i++) {
+            if (move.mode === "switching" && move.balls.length) {
+              var sb = move.balls[0];
+              sb.effSize = calcSize(sb, vs, dt);
+              sb.effSpeed = 0;
+              if (sb.pulse > 0) sb.pulse = Math.max(0, sb.pulse - dt * 2.2);
+              move.switchTimer += dt;
+              if (move.switchTimer >= move.switchNext) {
+                move.switchTimer = 0;
+                move.switchNext = nextSwitchInterval();
+                teleportSwitchBall();
+              }
+            }
+            for (var i = 0; move.mode !== "switching" && i < move.balls.length; i++) {
               var b = move.balls[i];
               b.effSpeed = calcSpeed(b, vs, dt);
               b.effSize = calcSize(b, vs, dt);
@@ -945,7 +1069,15 @@
             if (move.liveTimer >= 0.25) { move.liveTimer = 0; updateLiveLabels(); }
           }
           paintMoveBg(1);
-          for (var j = 0; j < move.balls.length; j++) {
+          if (move.mode === "switching" && move.switchFix) {
+            ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2;
+            var cx = move.W/2, cy = move.H/2, cl = 14;
+            ctx.beginPath();
+            ctx.moveTo(cx-cl, cy); ctx.lineTo(cx+cl, cy);
+            ctx.moveTo(cx, cy-cl); ctx.lineTo(cx, cy+cl);
+            ctx.stroke();
+          }
+          for (var j = 0; j < (move.mode === "switching" ? Math.min(1, move.balls.length) : move.balls.length); j++) {
             var ball = move.balls[j];
             var rr = ball.effSize / 2;
             var isTrack = move.colorMode === "track" && j === move.trackIdx;
@@ -965,6 +1097,13 @@
               }
             }
             drawBall(ball, fill);
+            if (move.mode === "switching" && ball.pulse > 0) {
+              ctx.beginPath();
+              ctx.arc(ball.x, ball.y, rr + 4 + (1-ball.pulse) * 26, 0, Math.PI * 2);
+              ctx.strokeStyle = "rgba(255,255,255," + (ball.pulse*0.8) + ")";
+              ctx.lineWidth = 3;
+              ctx.stroke();
+            }
             if (isTrack) {
               /* 白い輪: 常時表示（切り替え直後は少し大きく広がる） */
               ctx.beginPath();
